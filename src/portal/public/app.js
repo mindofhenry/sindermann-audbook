@@ -1,5 +1,11 @@
-// Page behaviour: search, add to shelf, show progress, list the shelf.
-const $ = (id) => document.getElementById(id);
+// What the windows do: the way in to the other services, search, add to the
+// shelf, show progress, list the shelf.
+import { $, el } from './dom.js';
+import { addLinks, boot, launcher, offer, open, rename } from './desktop.js';
+import { welcomeBack } from './transitions.js';
+import { invite } from './folks.js';
+
+const goHome = welcomeBack();
 const form = $('search');
 const statusLine = $('status');
 const resultsList = $('results');
@@ -10,12 +16,6 @@ let lastType = 'audiobook';
 let jobs = [];
 let pollTimer = null;
 const freshlyDone = new Set();
-
-const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.filter((c) => c !== null && c !== undefined));
-  return node;
-};
 
 function say(text, problem = false) {
   statusLine.textContent = text;
@@ -97,54 +97,88 @@ function renderResults() {
       actionFor(item))));
 }
 
-// With tiles set up, this page is the way in to every service, not only the shelf.
-function renderHome({ title, links }) {
+// With links set up, this page is the way in to every service, not only the shelf.
+const LINK_ICONS = { watch: /^watch/i, request: /^request/i, listen: /^listen/i, games: /^games?\b/i };
+function renderHome({ title, tagline, links }) {
   if (title) {
     $('page-title').textContent = title;
     document.title = title;
   }
-  $('services').hidden = $('search-heading').hidden = links.length === 0;
-  if (links.length === 0) return;
-  $('lede').textContent = 'Pick where you want to go.';
-  $('services').querySelector('ul').replaceChildren(...links.map(({ name, url, detail }) => {
-    const text = [el('span', { className: 'name', textContent: name }), el('span', { className: 'detail', textContent: url ? detail : 'Coming soon' })];
-    return el('li', {}, url ? el('a', { href: url }, ...text) : el('div', { className: 'soon' }, ...text));
+  $('strip').textContent = $('page-title').textContent;
+  if (tagline || links.length) $('lede').textContent = tagline ?? 'Pick where you want to go.';
+  const programs = links.map(({ name, url, detail }) => {
+    const [icon = 'link'] = Object.entries(LINK_ICONS).find(([, known]) => known.test(name)) ?? [];
+    return { name, url, detail, icon };
+  });
+  addLinks(programs);
+  $('services').hidden = links.length === 0;
+  $('services').querySelector('ul').replaceChildren(...programs.map((program) => {
+    const tile = launcher(program, 'tile');
+    tile.dataset.name = program.name;
+    tile.append(el('span', { className: 'detail', textContent: program.url ? program.detail : 'Coming soon' }));
+    return el('li', {}, tile);
   }));
+}
+const tileFor = (name) => [...document.querySelectorAll('.tile')].find((tile) => tile.dataset.name === name);
+
+/** A little book cover: a colour, and the first letter that matters. */
+function cover(title) {
+  const letter = title.replace(/^(the|an?)\s+/i, '').charAt(0).toUpperCase();
+  const colour = [...title].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
+  const node = el('span', { className: `cover c${colour}`, textContent: letter });
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+function bookRow(book) {
+  const command = `/play ${book.title}`;
+  const meta = el('p', { className: 'meta', textContent: `${duration(book.duration)}, ${book.chapters} ${book.chapters === 1 ? 'chapter' : 'chapters'}` });
+  const copy = el('button', { type: 'button', className: 'quiet', textContent: 'Copy', title: command });
+  copy.setAttribute('aria-label', `Copy the command that plays ${book.title}`);
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(command);
+      copy.textContent = 'Copied';
+      setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+    } catch {
+      // The browser said no, so show what to type instead.
+      copy.remove();
+      meta.append('. Type ', el('code', { textContent: command }), ' in Discord.');
+    }
+  });
+  return el('li', { className: 'book' }, cover(book.title),
+    el('div', {}, el('p', { className: 'title', textContent: book.title }), meta), copy);
+}
+
+function renderListen(listenUrl) {
+  const link = listenUrl && launcher({ name: 'listen in your browser', url: listenUrl, icon: 'listen' }, 'inline');
+  $('listen').replaceChildren('Copy gives you the /play command for Discord.', ...(link ? [' Or ', link, '.'] : []));
 }
 
 async function renderShelf() {
   try {
-    const { books, listenUrl, home, types, prowlarr, upload } = await api('/api/library');
-    $('prowlarr').hidden = !prowlarr;
-    $('upload').hidden = !upload;
+    const { books, listenUrl, home, types, prowlarr, upload, visitors } = await api('/api/library');
+    offer('prowlarr', prowlarr);
+    offer('upload', Boolean(upload));
     uploadLimit = upload ? upload.maxBytes : 0;
     $('upload-limit').textContent = upload ? `Up to ${size(upload.maxBytes)} a book.` : '';
     // Offer the audiobook/ebook choice only when both are switched on.
     const kinds = document.querySelector('.kinds');
     kinds.hidden = types.length < 2;
     for (const radio of kinds.querySelectorAll('input')) radio.closest('label').hidden = !types.includes(radio.value);
-    if (types.includes('movie')) $('lede').textContent = 'Audiobooks, movies and TV in one place.';
-    renderHome(home);
-    $('listen').replaceChildren(...(listenUrl
-      ? [el('a', { href: listenUrl, textContent: 'Listen or read in the browser' })]
-      : []));
-    if (books.length === 0) {
-      shelfList.replaceChildren(el('li', {}, el('p', { className: 'meta', textContent: 'Nothing here yet. Search above and add the first book.' })));
-      return;
+    if (types.includes('movie')) {
+      rename('add', 'Add or request');
+      $('lede').textContent = 'Audiobooks, movies and TV in one place.';
     }
-    shelfList.replaceChildren(...books.map((book) => {
-      const command = `/play ${book.title}`;
-      const copy = el('button', { type: 'button', className: 'quiet', textContent: 'Copy command' });
-      copy.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(command).catch(() => {});
-        copy.textContent = 'Copied';
-        setTimeout(() => { copy.textContent = 'Copy command'; }, 1500);
-      });
-      return el('li', {},
-        el('p', { className: 'title', textContent: book.title }),
-        el('p', { className: 'meta' }, `${duration(book.duration)}, ${book.chapters} chapters. In Discord: `, el('code', { textContent: command })),
-        el('div', { className: 'act' }, copy));
-    }));
+    renderHome(home);
+    renderListen(listenUrl);
+    invite(visitors);
+    if (books.length) shelfList.replaceChildren(...books.map(bookRow));
+    else {
+      const add = el('button', { type: 'button', textContent: 'Add the first book' });
+      add.addEventListener('click', () => open('add', add));
+      shelfList.replaceChildren(el('li', {}, el('p', { className: 'meta', textContent: 'No books here yet.' }), el('div', { className: 'act' }, add)));
+    }
   } catch (err) {
     shelfList.replaceChildren(el('li', {}, el('p', { className: 'problem', textContent: err.message })));
   }
@@ -332,7 +366,7 @@ $('upload-form').addEventListener('submit', async (event) => {
       body: JSON.stringify({ id: started.id }),
     });
     uploadId = null;
-    tell(`"${done.title}" is on the shelf. In Discord: /play ${done.title}`);
+    tell(`"${done.title}" is on the shelf. In Discord, type: /play ${done.title}`);
     event.target.reset();
     renderShelf();
   } catch (err) {
@@ -361,5 +395,19 @@ for (const radio of form.querySelectorAll('input[name="type"]')) {
   });
 }
 
+// Home's own shortcuts, for when the icons on the desktop are out of sight.
+$('shortcuts').append(
+  launcher({ name: 'On the shelf', icon: 'shelf', window: 'shelf' }, 'shortcut'),
+  launcher({ name: 'Add a book', icon: 'add', window: 'add' }, 'shortcut'));
+
 refreshJobs().catch(() => {});
-renderShelf();
+await renderShelf();
+boot();
+goHome(tileFor);
+
+// The Back button may bring this page back exactly as it was left.
+addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  welcomeBack()(tileFor);
+  renderShelf();
+});

@@ -1,17 +1,27 @@
 // The friends homepage: search the public-domain catalogs, add a book to the
 // shelf, see what is there. Meant to sit behind Cloudflare Access, which is
 // what decides who may open it.
+import { createHash } from 'node:crypto';
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UploadError } from './upload.js';
 
-const asset = (name) => readFileSync(fileURLToPath(new URL(`./public/${name}`, import.meta.url)));
-const STATIC = {
-  '/': ['text/html; charset=utf-8', asset('index.html')],
-  '/app.css': ['text/css; charset=utf-8', asset('app.css')],
-  '/app.js': ['text/javascript; charset=utf-8', asset('app.js')],
+// Every file in public/ of a known kind is served, read once at startup.
+const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
+const KINDS = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
+// Browsers keep a copy and ask each time whether it is still the right one.
+const tagged = (body, type) => ({ body, type, etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 20)}"` });
+const STATIC = Object.fromEntries(readdirSync(PUBLIC).filter((name) => KINDS[extname(name)])
+  .map((name) => [name === 'index.html' ? '/' : `/${name}`, tagged(readFileSync(join(PUBLIC, name)), KINDS[extname(name)])]));
 const SECURITY = {
   'content-security-policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
@@ -30,14 +40,15 @@ class HttpError extends Error {
 
 /**
  * @param {{ catalog: object, library: object, listenUrl?: string|null,
- *           home?: { title: string|null, links: { name: string, url: string|null, detail: string }[] },
+ *           home?: { title: string|null, tagline: string|null, links: { name: string, url: string|null, detail: string }[] },
  *           addBook: (type: string, plan: object, onProgress: Function) => Promise<{status: string}>,
  *           prowlarr?: { search: (query: string) => Promise<object[]> } | null,
  *           seerr?: { search: Function, request: Function } | null,
  *           uploads?: object | null, uploaders?: string[],
+ *           visitors?: { list: Function, picture: Function } | null,
  *           now?: () => number, log?: Function }} deps
  */
-export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, links: [] }, prowlarr = null, seerr = null, uploads = null, uploaders = [], now = Date.now, log = () => {} }) {
+export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, tagline: null, links: [] }, prowlarr = null, seerr = null, uploads = null, uploaders = [], visitors = null, now = Date.now, log = () => {} }) {
   const jobs = new Map(); // key -> job, insertion order = age
   let chain = Promise.resolve(); // downloads run one at a time
   let prowlarrSearches = 0;
@@ -211,6 +222,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
     'GET /api/library': async (req) => ({
       listenUrl,
       home,
+      visitors: await visitors?.list() ?? [],
       prowlarr: Boolean(prowlarr),
       upload: mayUpload(req) ? { maxBytes: uploads.maxBytes } : null,
       types: [...catalog.types, ...(seerr ? MEDIA_TYPES : [])],
@@ -222,12 +234,21 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://local');
-    const send = (status, type, body) => {
-      res.writeHead(status, { ...SECURITY, 'content-type': type, 'cache-control': 'no-store' });
+    const send = (status, type, body, headers = { 'cache-control': 'no-store' }) => {
+      res.writeHead(status, { ...SECURITY, 'content-type': type, ...headers });
       res.end(body);
     };
 
-    if (req.method === 'GET' && STATIC[url.pathname]) return send(200, ...STATIC[url.pathname]);
+    const sendFile = ({ body, type, etag }) => {
+      const same = (req.headers['if-none-match'] ?? '').includes(etag); // a proxy may have made it W/"..."
+      return send(same ? 304 : 200, type, same ? undefined : body, { 'cache-control': 'private, no-cache', etag });
+    };
+    if (req.method === 'GET') {
+      if (Object.hasOwn(STATIC, url.pathname)) return sendFile(STATIC[url.pathname]);
+      const [, visitor] = /^\/visitors\/([^/]+)\.png$/.exec(url.pathname) ?? [];
+      const picture = visitor && await visitors?.picture(visitor);
+      if (picture) return sendFile(tagged(picture, KINDS['.png']));
+    }
 
     const handler = routes[`${req.method} ${url.pathname}`];
     if (!handler) return send(404, 'application/json', JSON.stringify({ error: 'Not found.' }));

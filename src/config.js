@@ -30,6 +30,8 @@ export function loadConfig(env = process.env) {
     throw new Error('SHELF_URL must start with http:// or https://.');
   }
 
+  const dataDir = env.DATA_DIR?.trim() || './data';
+
   return {
     token,
     prowlarr: loadProwlarr(env),
@@ -38,7 +40,9 @@ export function loadConfig(env = process.env) {
     // registered in every server the bot is in.
     guildId: env.GUILD_ID?.trim() || null,
     booksDir: env.BOOKS_DIR?.trim() || './books',
-    dbFile: join(env.DATA_DIR?.trim() || './data', 'audiobook.db'),
+    dbFile: join(dataDir, 'audiobook.db'),
+    // Pictures that stand around on the friends homepage.
+    visitorsDir: join(dataDir, 'visitors'),
     emptyLeaveMs: minutes * 60_000,
     // Friends homepage (search and add public-domain books). Off without a port.
     portalPort,
@@ -65,7 +69,7 @@ function loadHome(env) {
     }
     return { name, url: url || null, detail };
   });
-  return { title: env.HOME_TITLE?.trim() || null, links };
+  return { title: env.HOME_TITLE?.trim() || null, tagline: env.HOME_TAGLINE?.trim() || null, links };
 }
 
 // Optional upload button on the homepage. Off until somebody is named.

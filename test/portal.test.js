@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPortal } from '../src/portal/server.js';
+import { SPRITES } from '../src/portal/public/sprites.js';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createUploads } from '../src/portal/upload.js';
 import { bookA } from './helpers/fakes.js';
 
-async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders } = {}) {
+async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visitors } = {}) {
   const added = [];
   const gates = [];
   const catalog = {
@@ -31,6 +32,7 @@ async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders } = {})
     now,
     uploads,
     uploaders,
+    visitors,
     addBook: addBook ?? (async (type, plan) => {
       added.push([type, plan.title]);
       await new Promise((resolve) => gates.push(resolve)); // held until the test releases it
@@ -60,6 +62,76 @@ test('the page script and stylesheet are served', async () => {
   const { base, close } = await setup();
   assert.match((await fetch(`${base}/app.js`)).headers.get('content-type'), /javascript/);
   assert.match((await fetch(`${base}/app.css`)).headers.get('content-type'), /css/);
+  close();
+});
+
+const PUBLIC = new URL('../src/portal/public/', import.meta.url);
+const source = (name) => readFile(new URL(name, PUBLIC), 'utf8');
+
+test('every script, picture and font the page asks for is there', async () => {
+  const { base, close } = await setup();
+  const names = await readdir(PUBLIC);
+  const scripts = await Promise.all(names.filter((name) => name.endsWith('.js')).map(source));
+  const asked = new Set([
+    ...[...(await source('index.html')).matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(([, path]) => path),
+    ...[...(await source('app.css')).matchAll(/url\("?(\/[^")]+)/g)].map(([, path]) => path),
+    ...scripts.flatMap((text) => [...text.matchAll(/from '\.(\/[^']+)'/g)].map(([, path]) => path)),
+    ...Object.keys(SPRITES).map((name) => `/cast-${name}.png`),
+    ...['link', 'watch', 'request', 'listen', 'games'].map((name) => `/icon-${name}.svg`), // LINK_ICONS in app.js
+    ...[...(await source('index.html')).matchAll(/data-icon="([^"]+)"/g)].map(([, name]) => `/icon-${name}.svg`),
+  ]);
+  assert.ok(asked.size > 30, `only ${asked.size} files found`);
+  const kinds = { js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+  for (const path of asked) {
+    const res = await fetch(base + path);
+    assert.equal(res.status, 200, path);
+    assert.ok(res.headers.get('content-type').startsWith(kinds[path.split('.').pop()]), path);
+    await res.arrayBuffer();
+  }
+  close();
+});
+
+test('the page keeps to its own content policy: nothing inline', async () => {
+  const html = await source('index.html');
+  assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i);
+  for (const [, attributes, body] of html.matchAll(/<script([^>]*)>([^]*?)<\/script>/g)) {
+    assert.match(attributes, /\ssrc="\//);
+    assert.equal(body, '');
+  }
+});
+
+test('a browser that already has the current copy of a file is told so', async () => {
+  const { base, close } = await setup();
+  const first = await fetch(`${base}/app.js`);
+  const etag = first.headers.get('etag');
+  assert.match(first.headers.get('cache-control'), /no-cache/);
+  await first.arrayBuffer();
+  for (const known of [etag, `W/${etag}`]) {
+    const again = await fetch(`${base}/app.js`, { headers: { 'if-none-match': known } });
+    assert.equal(again.status, 304);
+    assert.equal((await again.arrayBuffer()).byteLength, 0);
+  }
+  assert.equal((await fetch(`${base}/app.js`, { headers: { 'if-none-match': '"older"' } })).status, 200);
+  close();
+});
+
+test('only files of the page are served', async () => {
+  const { base, close } = await setup();
+  for (const path of ['/FONT-LICENSES.txt', '/index.html', '/constructor', '/%2e%2e/server.js', '/visitors/aunt-may.png']) {
+    assert.equal((await fetch(base + path)).status, 404, path);
+  }
+  close();
+});
+
+test('pictures of visitors are listed for the page and served to it', async () => {
+  const may = { name: 'Aunt May', src: '/visitors/aunt-may.png', lines: ['Tea?'] };
+  const { base, close } = await setup({ visitors: { list: async () => [may], picture: async (name) => (name === 'aunt-may' ? Buffer.from('a picture') : null) } });
+  assert.deepEqual((await (await fetch(`${base}/api/library`)).json()).visitors, [may]);
+  const res = await fetch(`${base}${may.src}`);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.equal(await res.text(), 'a picture');
+  assert.equal((await fetch(`${base}${may.src}`, { headers: { 'if-none-match': res.headers.get('etag') } })).status, 304);
+  assert.equal((await fetch(`${base}/visitors/nobody.png`)).status, 404);
   close();
 });
 

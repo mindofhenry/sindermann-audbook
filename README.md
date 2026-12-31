@@ -64,6 +64,15 @@ cp data/audiobook.db backup.db  # back up positions and bookmarks
 
 The same container serves a small web page on `127.0.0.1:8090`: search LibriVox audiobooks, press "Add to shelf", and the book downloads to the server and is playable in Discord straight away. Only public-domain items can be added from the search. Project Gutenberg ebook search exists behind `PORTAL_EBOOKS=on`, but Gutenberg refused requests from the test server, so it is off by default. Audiobookshelf runs beside it on `127.0.0.1:13378` as the web player and ebook reader for the same folders.
 
+### The desktop
+
+The page is a small old-fashioned desktop. Windows open, move, resize, minimise and snap to the sides; icons can be dragged; the Start menu can shut the whole thing down and bring it back. On a phone the windows fill the screen.
+
+- **Your other services.** `HOME_LINKS` puts them on the desktop and in the Home window, in the order you write them. One without an address says "Coming soon". `HOME_TITLE` and `HOME_TAGLINE` are the big words at the top.
+- **The cast.** Sir Cullender and Count Sodium fight on the taskbar while the others watch. Pick anybody up and drop or throw them. The crossed swords beside the clock call a truce, and nobody moves for people who asked their system for less motion.
+- **Your own guests.** Put a picture with a see-through background in `data/visitors/` and it stands on the desktop too: `aunt-may.png` is Aunt May, and each line in `aunt-may.txt` is something she says when clicked. Around 70 pixels tall suits the pixel art. Two guests next to each other fight. Everybody who can open the page can see the pictures, so use ones you may show.
+- **The artwork** is original. `node scripts/draw-cast.mjs` draws the cast again after a change.
+
 ### Movies and TV (optional)
 
 Set `JELLYSEERR_URL` and `JELLYSEERR_API_KEY` and the search box gains **Movies** and **TV**. Results show the title, the year and where it stands ("On Jellyfin", "Requested"), or a **Request** button that files the request with your [Jellyseerr / Seerr](https://seerr.dev) server. A show is requested with all its seasons.

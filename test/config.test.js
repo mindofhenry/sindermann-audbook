@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
 import { loadConfig } from '../src/config.js';
 
 test('a missing token fails with a message that names the variable', () => {
@@ -149,10 +150,14 @@ test('the shelf address for /help is optional and must be a web address', () => 
   assert.throws(() => loadConfig({ DISCORD_TOKEN: 'abc', SHELF_URL: 'friends.example' }), /SHELF_URL/);
 });
 
-test('home page tiles are read from HOME_LINKS', () => {
-  const { home } = loadConfig({ DISCORD_TOKEN: 'abc', HOME_TITLE: 'Ours', HOME_LINKS: 'Watch | /watch | Films; Games | | ' });
-  assert.deepEqual(home, { title: 'Ours', links: [{ name: 'Watch', url: '/watch', detail: 'Films' }, { name: 'Games', url: null, detail: '' }] });
-  assert.deepEqual(loadConfig({ DISCORD_TOKEN: 'abc' }).home, { title: null, links: [] });
+test('home page tiles are read from HOME_LINKS, in the order they are written', () => {
+  const { home } = loadConfig({ DISCORD_TOKEN: 'abc', HOME_TITLE: 'Ours', HOME_TAGLINE: ' Come in. ', HOME_LINKS: 'Watch | /watch | Films; Games | | ' });
+  assert.deepEqual(home, { title: 'Ours', tagline: 'Come in.', links: [{ name: 'Watch', url: '/watch', detail: 'Films' }, { name: 'Games', url: null, detail: '' }] });
+  assert.deepEqual(loadConfig({ DISCORD_TOKEN: 'abc' }).home, { title: null, tagline: null, links: [] });
+});
+
+test('visitor pictures live in the data folder', () => {
+  assert.equal(loadConfig({ DISCORD_TOKEN: 'abc', DATA_DIR: '/data' }).visitorsDir, join('/data', 'visitors'));
 });
 
 test('home page tiles only link to web addresses or paths on this site', () => {

@@ -4,83 +4,137 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#22a699">
   <title>The shelf</title>
+  <link rel="icon" href="/icon-nosalt.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/touch-icon.png">
+  <link rel="preload" href="/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
 </head>
-<body>
-  <main>
-    <header>
-      <h1 id="page-title">The shelf</h1>
-      <p class="lede" id="lede">Free public-domain audiobooks. Add one and it is there for everybody.</p>
-    </header>
+<body class="busy">
+  <div id="screen">
+    <main id="desktop">
+      <ul id="icons" aria-label="Desktop"></ul>
 
-    <nav id="services" aria-label="Services" hidden>
-      <ul class="tiles"></ul>
-    </nav>
+      <section class="window" data-window="home" data-icon="home" aria-labelledby="title-home" hidden>
+        <header class="bar"><img src="/icon-home.svg" alt=""><h2 id="title-home">Home</h2></header>
+        <div class="pane">
+          <div class="welcome">
+            <h1 id="page-title">The shelf</h1>
+            <p id="lede">Free public-domain audiobooks. Add one and it is there for everybody.</p>
+            <img src="/icon-nosalt.svg" alt="">
+          </div>
+          <nav id="services" aria-label="Services" hidden><ul class="tiles"></ul></nav>
+          <div id="shortcuts"></div>
+        </div>
+      </section>
 
-    <h2 id="search-heading" hidden>Add to the shelf</h2>
+      <section class="window" data-window="shelf" data-icon="shelf" aria-labelledby="title-shelf" hidden>
+        <header class="bar"><img src="/icon-shelf.svg" alt=""><h2 id="title-shelf">On the shelf</h2></header>
+        <div class="pane"><ol id="shelf" class="cards"></ol></div>
+        <p id="listen" class="status-bar"></p>
+      </section>
 
-    <form id="search" role="search">
-      <fieldset class="kinds" hidden>
-        <legend class="visually-hidden">What to look for</legend>
-        <label><input type="radio" name="type" value="audiobook" checked> <span>Audiobooks</span></label>
-        <label><input type="radio" name="type" value="ebook"> <span>Ebooks</span></label>
-        <label><input type="radio" name="type" value="movie"> <span>Movies</span></label>
-        <label><input type="radio" name="type" value="tv"> <span>TV</span></label>
-      </fieldset>
-      <div class="catalog-line">
-        <label for="q" class="visually-hidden">Title or author</label>
-        <input id="q" name="q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search" required>
-        <button type="submit">Search</button>
+      <section class="window" data-window="add" data-icon="add" aria-labelledby="title-add" hidden>
+        <header class="bar"><img src="/icon-add.svg" alt=""><h2 id="title-add">Add a book</h2></header>
+        <div class="pane">
+          <form id="search" role="search">
+            <fieldset class="kinds" hidden>
+              <legend class="visually-hidden">What to look for</legend>
+              <label><input type="radio" name="type" value="audiobook" checked> <span>Audiobooks</span></label>
+              <label><input type="radio" name="type" value="ebook"> <span>Ebooks</span></label>
+              <label><input type="radio" name="type" value="movie"> <span>Movies</span></label>
+              <label><input type="radio" name="type" value="tv"> <span>TV</span></label>
+            </fieldset>
+            <div class="catalog-line">
+              <label for="q" class="visually-hidden">Title or author</label>
+              <input id="q" name="q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search" required>
+              <button type="submit">Search</button>
+            </div>
+          </form>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <ol id="results" class="cards"></ol>
+        </div>
+        <p class="status-bar">Audiobooks are public-domain LibriVox recordings.</p>
+      </section>
+
+      <section id="upload" class="window" data-window="upload" data-icon="upload" data-invited aria-labelledby="title-upload" hidden>
+        <header class="bar"><img src="/icon-upload.svg" alt=""><h2 id="title-upload">Upload a book</h2></header>
+        <div class="pane">
+          <p class="note">One audio file per chapter, or a single .m4b. Keep this page open until it says the book is on the shelf.</p>
+          <form id="upload-form">
+            <div class="catalog-line">
+              <label for="upload-title" class="visually-hidden">Book title</label>
+              <input id="upload-title" name="title" type="text" placeholder="Book title" autocomplete="off" maxlength="120" required>
+            </div>
+            <div class="upload-line">
+              <label for="upload-files" class="visually-hidden">Audio files</label>
+              <input id="upload-files" name="files" type="file" multiple required accept="audio/*,.mp3,.m4b,.m4a,.aac,.ogg,.opus,.flac,.wav">
+              <button type="submit">Upload</button>
+              <button type="button" id="upload-cancel" class="quiet" hidden>Cancel</button>
+            </div>
+          </form>
+          <progress id="upload-progress" max="1" value="0" hidden></progress>
+          <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+        <p id="upload-limit" class="status-bar"></p>
+      </section>
+
+      <section id="prowlarr" class="window" data-window="prowlarr" data-icon="indexer" data-invited aria-labelledby="title-prowlarr" hidden>
+        <header class="bar"><img src="/icon-indexer.svg" alt=""><h2 id="title-prowlarr">Indexer search</h2></header>
+        <div class="pane">
+          <form id="prowlarr-search" role="search">
+            <div class="catalog-line">
+              <label for="pq" class="visually-hidden">Title or author</label>
+              <input id="pq" name="q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search" required>
+              <button type="submit">Search</button>
+            </div>
+          </form>
+          <p id="prowlarr-status" class="status" role="status" aria-live="polite"></p>
+          <ol id="prowlarr-results" class="cards"></ol>
+        </div>
+        <p class="status-bar">Asks Prowlarr. Search only: nothing here can be added to the shelf.</p>
+      </section>
+
+      <section class="window" data-window="soon" data-icon="soon" data-dialog role="dialog" aria-labelledby="title-soon" hidden>
+        <header class="bar"><img src="/icon-soon.svg" alt=""><h2 id="title-soon">Coming soon</h2></header>
+        <div class="pane">
+          <div class="message">
+            <img src="/icon-soon.svg" alt="">
+            <p><b id="soon-name">This</b> isn't open yet. The icon starts working the day it is.</p>
+          </div>
+          <div class="buttons"><button type="button" data-close>OK</button></div>
+        </div>
+      </section>
+
+      <section class="window" data-window="shutdown" data-icon="shutdown" data-dialog role="dialog" aria-labelledby="title-shutdown" hidden>
+        <header class="bar"><img src="/icon-shutdown.svg" alt=""><h2 id="title-shutdown">Shut down</h2></header>
+        <form class="pane" id="shutdown-form">
+          <div class="message">
+            <img src="/icon-shutdown.svg" alt="">
+            <fieldset>
+              <legend>Are you sure you want to:</legend>
+              <label><input type="radio" name="next" value="off" checked> <span>Shut down?</span></label>
+              <label><input type="radio" name="next" value="restart"> <span>Restart, with everything back in its place?</span></label>
+            </fieldset>
+          </div>
+          <div class="buttons"><button type="submit">Yes</button><button type="button" class="quiet" data-close>No</button></div>
+        </form>
+      </section>
+    </main>
+
+    <div id="start-menu" hidden><p id="strip" aria-hidden="true"></p><ul></ul></div>
+    <ul id="wall-menu" hidden></ul>
+    <footer id="taskbar">
+      <button type="button" id="start" aria-expanded="false" aria-controls="start-menu"><img src="/icon-nosalt.svg" alt="">Start</button>
+      <div id="tasks"></div>
+      <div id="tray">
+        <button type="button" id="truce"><img src="/icon-duel.png" alt=""></button>
+        <time id="clock"></time>
       </div>
-    </form>
-
-    <p id="status" role="status" aria-live="polite"></p>
-    <ol id="results" class="cards"></ol>
-
-    <section aria-labelledby="shelf-heading">
-      <h2 id="shelf-heading">On the shelf</h2>
-      <p id="listen"></p>
-      <ol id="shelf" class="cards"></ol>
-    </section>
-
-    <section id="upload" aria-labelledby="upload-heading" hidden>
-      <h2 id="upload-heading">Upload a book</h2>
-      <p class="note">Your own audio files: one file per chapter, or a single .m4b. <span id="upload-limit"></span> Keep this page open until it says the book is on the shelf.</p>
-      <form id="upload-form">
-        <div class="catalog-line">
-          <label for="upload-title" class="visually-hidden">Book title</label>
-          <input id="upload-title" name="title" type="text" placeholder="Book title" autocomplete="off" maxlength="120" required>
-        </div>
-        <div class="upload-line">
-          <label for="upload-files" class="visually-hidden">Audio files</label>
-          <input id="upload-files" name="files" type="file" multiple required accept="audio/*,.mp3,.m4b,.m4a,.aac,.ogg,.opus,.flac,.wav">
-          <button type="submit">Upload</button>
-          <button type="button" id="upload-cancel" class="quiet" hidden>Cancel</button>
-        </div>
-      </form>
-      <progress id="upload-progress" max="1" value="0" hidden></progress>
-      <p id="upload-status" class="status" role="status" aria-live="polite"></p>
-    </section>
-
-    <section id="prowlarr" aria-labelledby="prowlarr-heading" hidden>
-      <h2 id="prowlarr-heading">Indexer search</h2>
-      <p class="note">Looks up audiobooks in Prowlarr. Search only: nothing here can be added to the shelf.</p>
-      <form id="prowlarr-search" role="search">
-        <div class="catalog-line">
-          <label for="pq" class="visually-hidden">Title or author</label>
-          <input id="pq" name="q" type="search" placeholder="Title or author" autocomplete="off" enterkeyhint="search" required>
-          <button type="submit">Search</button>
-        </div>
-      </form>
-      <p id="prowlarr-status" class="status" role="status" aria-live="polite"></p>
-      <ol id="prowlarr-results" class="cards"></ol>
-    </section>
-
-    <footer>
-      <p>Audiobooks added from the search are LibriVox recordings from the Internet Archive, all in the public domain.</p>
     </footer>
-  </main>
-  <script src="/app.js" defer></script>
+  </div>
+  <button type="button" id="off" hidden>It's now safe to close this tab.</button>
 </body>
 </html>

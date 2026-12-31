@@ -11,6 +11,7 @@ import { createProwlarr } from './portal/prowlarr.js';
 import { createSeerr } from './portal/seerr.js';
 import { addToShelf } from './portal/shelf.js';
 import { createUploads } from './portal/upload.js';
+import { createVisitors } from './portal/visitors.js';
 import { createPresenceWatcher } from './presence.js';
 import { registerCommands } from './register.js';
 import { SessionManager } from './voice.js';
@@ -131,6 +132,7 @@ if (config.portalPort) {
     library,
     listenUrl: config.listenUrl,
     home: config.home,
+    visitors: createVisitors(config.visitorsDir),
     prowlarr: config.prowlarr ? createProwlarr(config.prowlarr) : null,
     seerr: config.jellyseerr ? createSeerr(config.jellyseerr) : null,
     log: console.log,
