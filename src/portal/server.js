@@ -30,13 +30,14 @@ class HttpError extends Error {
 
 /**
  * @param {{ catalog: object, library: object, listenUrl?: string|null,
+ *           home?: { title: string|null, links: { name: string, url: string|null, detail: string }[] },
  *           addBook: (type: string, plan: object, onProgress: Function) => Promise<{status: string}>,
  *           prowlarr?: { search: (query: string) => Promise<object[]> } | null,
  *           seerr?: { search: Function, request: Function } | null,
  *           uploads?: object | null, uploaders?: string[],
  *           now?: () => number, log?: Function }} deps
  */
-export function createPortal({ catalog, library, addBook, listenUrl = null, prowlarr = null, seerr = null, uploads = null, uploaders = [], now = Date.now, log = () => {} }) {
+export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, links: [] }, prowlarr = null, seerr = null, uploads = null, uploaders = [], now = Date.now, log = () => {} }) {
   const jobs = new Map(); // key -> job, insertion order = age
   let chain = Promise.resolve(); // downloads run one at a time
   let prowlarrSearches = 0;
@@ -209,6 +210,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, prow
 
     'GET /api/library': async (req) => ({
       listenUrl,
+      home,
       prowlarr: Boolean(prowlarr),
       upload: mayUpload(req) ? { maxBytes: uploads.maxBytes } : null,
       types: [...catalog.types, ...(seerr ? MEDIA_TYPES : [])],

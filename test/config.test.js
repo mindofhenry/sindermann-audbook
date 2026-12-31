@@ -148,3 +148,15 @@ test('the shelf address for /help is optional and must be a web address', () => 
   assert.equal(loadConfig({ DISCORD_TOKEN: 'abc', SHELF_URL: ' https://friends.example ' }).shelfUrl, 'https://friends.example');
   assert.throws(() => loadConfig({ DISCORD_TOKEN: 'abc', SHELF_URL: 'friends.example' }), /SHELF_URL/);
 });
+
+test('home page tiles are read from HOME_LINKS', () => {
+  const { home } = loadConfig({ DISCORD_TOKEN: 'abc', HOME_TITLE: 'Ours', HOME_LINKS: 'Watch | /watch | Films; Games | | ' });
+  assert.deepEqual(home, { title: 'Ours', links: [{ name: 'Watch', url: '/watch', detail: 'Films' }, { name: 'Games', url: null, detail: '' }] });
+  assert.deepEqual(loadConfig({ DISCORD_TOKEN: 'abc' }).home, { title: null, links: [] });
+});
+
+test('home page tiles only link to web addresses or paths on this site', () => {
+  for (const url of ['javascript:alert(1)', '//other.example', '/\\other.example', 'watch']) {
+    assert.throws(() => loadConfig({ DISCORD_TOKEN: 'abc', HOME_LINKS: `Watch | ${url}` }), /HOME_LINKS/);
+  }
+});

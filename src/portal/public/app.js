@@ -97,9 +97,24 @@ function renderResults() {
       actionFor(item))));
 }
 
+// With tiles set up, this page is the way in to every service, not only the shelf.
+function renderHome({ title, links }) {
+  if (title) {
+    $('page-title').textContent = title;
+    document.title = title;
+  }
+  $('services').hidden = $('search-heading').hidden = links.length === 0;
+  if (links.length === 0) return;
+  $('lede').textContent = 'Pick where you want to go.';
+  $('services').querySelector('ul').replaceChildren(...links.map(({ name, url, detail }) => {
+    const text = [el('span', { className: 'name', textContent: name }), el('span', { className: 'detail', textContent: url ? detail : 'Coming soon' })];
+    return el('li', {}, url ? el('a', { href: url }, ...text) : el('div', { className: 'soon' }, ...text));
+  }));
+}
+
 async function renderShelf() {
   try {
-    const { books, listenUrl, types, prowlarr, upload } = await api('/api/library');
+    const { books, listenUrl, home, types, prowlarr, upload } = await api('/api/library');
     $('prowlarr').hidden = !prowlarr;
     $('upload').hidden = !upload;
     uploadLimit = upload ? upload.maxBytes : 0;
@@ -109,6 +124,7 @@ async function renderShelf() {
     kinds.hidden = types.length < 2;
     for (const radio of kinds.querySelectorAll('input')) radio.closest('label').hidden = !types.includes(radio.value);
     if (types.includes('movie')) $('lede').textContent = 'Audiobooks, movies and TV in one place.';
+    renderHome(home);
     $('listen').replaceChildren(...(listenUrl
       ? [el('a', { href: listenUrl, textContent: 'Listen or read in the browser' })]
       : []));

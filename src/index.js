@@ -130,6 +130,7 @@ if (config.portalPort) {
     uploaders: config.upload?.emails ?? [],
     library,
     listenUrl: config.listenUrl,
+    home: config.home,
     prowlarr: config.prowlarr ? createProwlarr(config.prowlarr) : null,
     seerr: config.jellyseerr ? createSeerr(config.jellyseerr) : null,
     log: console.log,

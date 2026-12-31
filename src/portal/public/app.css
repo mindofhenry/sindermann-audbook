@@ -24,6 +24,18 @@ h2 { font: 700 1.5rem/1.2 var(--typed); margin: 3rem 0 0.5rem; padding-top: 1.25
 .kinds input { accent-color: var(--ink); margin-right: 0.3rem; }
 .kinds input:checked + span { font-weight: 700; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
 
+/* Index tabs: one per service. */
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
+.tiles a, .tiles .soon {
+  display: block; height: 100%; padding: 1rem; color: var(--ink); text-decoration: none;
+  background: var(--card); border: 1px solid var(--rule); border-top: 4px solid var(--ink);
+}
+.tiles a:hover { border-color: var(--ink); }
+.tiles a:hover .name { text-decoration: underline; text-underline-offset: 0.2em; }
+.tiles .soon { background: transparent; border-style: dashed; border-top: 4px solid var(--rule); }
+.tiles .name { display: block; font: 700 1.3rem/1.2 var(--typed); }
+.tiles .detail { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.92rem; }
+
 /* The search field is the one loud element: a typed line on a catalog card. */
 .catalog-line { display: flex; gap: 0.5rem; border-bottom: 3px solid var(--ink); padding-bottom: 0.35rem; }
 .catalog-line input {

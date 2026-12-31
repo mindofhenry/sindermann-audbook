@@ -49,8 +49,23 @@ export function loadConfig(env = process.env) {
     listenUrl,
     // Optional public address of the friends homepage, shown by /help.
     shelfUrl,
+    home: loadHome(env),
     upload: loadUpload(env),
   };
+}
+
+// Optional home page tiles for other services: "Name | address | description",
+// separated by semicolons. A tile without an address shows as "Coming soon".
+function loadHome(env) {
+  const links = (env.HOME_LINKS ?? '').split(';').map((entry) => entry.trim()).filter(Boolean).map((entry) => {
+    const [name, url = '', detail = ''] = entry.split('|').map((part) => part.trim());
+    // A path must stay on this site: "//host" and "/\\host" would leave it.
+    if (!name || (url && !/^(https?:\/\/|\/(?![/\\]))/i.test(url))) {
+      throw new Error('HOME_LINKS must look like "Name | /path or https://address | description", separated by semicolons.');
+    }
+    return { name, url: url || null, detail };
+  });
+  return { title: env.HOME_TITLE?.trim() || null, links };
 }
 
 // Optional upload button on the homepage. Off until somebody is named.
