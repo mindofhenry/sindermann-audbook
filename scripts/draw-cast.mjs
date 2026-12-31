@@ -327,7 +327,7 @@ if (what === 'preview') {
   const facts = {};
   for (const [name, { draw, poses, rows = [{}], box }] of Object.entries(ALL)) {
     const picture = sheet(poses, draw, rows); let at = 0;
-    writeFileSync(`${out}/cast-${name}.png`, png(picture));
+    writeFileSync(`${out}/cast-${name}.png`, png(picture.scaled(3))); // see fitDots in figure.js
     const frames = Object.fromEntries(Object.entries(poses).map(([pose, all]) => [pose, all.map(() => at++)]));
     const first = draw(Object.values(poses)[0][0]);
     facts[name] = { w: first.w, h: first.h, across: at, box: box ?? (name in NEIGHBOURS ? bounds(poses.idle.slice(0, 1).map(draw)) : [0, 0, first.w, first.h]), frames };

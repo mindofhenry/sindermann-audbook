@@ -77,12 +77,13 @@ button:disabled { --lit: var(--chrome); --shade: var(--chrome); background: var(
 .cutout .chest { clip-path: inset(0 0 calc((var(--tall) - var(--waist)) * var(--dot)) 0); translate: 0 calc(var(--breath, 0) * var(--dot)); }
 .pixels img { image-rendering: pixelated; }
 .sprite { position: absolute; left: calc(var(--x) * var(--dot) * -1); top: calc(var(--y) * var(--dot) * -1); width: calc(var(--w) * var(--dot)); height: calc(var(--h) * var(--dot)); background: 0 0 / calc(var(--across) * var(--w) * var(--dot)) auto no-repeat; background-position: calc(var(--frame) * var(--w) * var(--dot) * -1) calc(var(--row) * var(--h) * var(--dot) * -1); image-rendering: pixelated; pointer-events: none; }
+.half-dots .sprite { image-rendering: auto; }
 .turned .sprite { transform: scaleX(-1); transform-origin: calc((var(--x) + var(--wide) / 2) * var(--dot)) 50%; }
 .folk.held { cursor: grabbing; }
 .folk.held .figure { transform: rotate(7deg); transform-origin: 50% 10%; }
 .burst { position: absolute; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; }
 .grain { position: absolute; z-index: 3; left: 0; top: 0; width: calc(var(--size) * var(--dot)); height: calc(var(--size) * var(--dot)); background: #fff; pointer-events: none; }
-.shout { position: absolute; z-index: 9300; padding: 0 9px 3px; background: var(--yellow); border: var(--line); font: 400 1.7rem/1 var(--pixel); white-space: nowrap; pointer-events: none; }
+.shout { position: absolute; z-index: 9300; padding: 0 6px 2px; background: var(--yellow); border: 2px solid #000; font: 400 1.25rem/1 var(--pixel); white-space: nowrap; pointer-events: none; }
 .oops { position: absolute; z-index: 9400; width: 268px; padding: 5px; background: var(--chrome); border: var(--line); box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 var(--chrome-shade), 5px 5px 0 #000; font-weight: 700; line-height: 1.25; pointer-events: none; }
 .oops .bar { height: 32px; margin: 0; }
 .oops .bar h2 { font-size: 1.5rem; }
@@ -315,7 +316,6 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
   #icons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 0; padding: 14px 4px 0; }
   #icons li { position: static; width: auto; }
   .icon { font-size: 0.86rem; touch-action: auto; }
-  .folk.kettle, .folk.thyme, .folk.dill { display: none; }
   .window { left: 8px !important; right: 14px; top: 8px !important; width: auto !important; height: auto !important; max-height: calc(100% - 24px) !important; box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 var(--chrome-shade), 5px 5px 0 #000; }
   .window[data-dialog] { top: 22% !important; }
   .bar { height: 42px; cursor: default; touch-action: auto; }

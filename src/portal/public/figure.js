@@ -4,14 +4,20 @@ import { clamp, el } from './dom.js';
 import { SPRITES } from './sprites.js';
 
 /** The width of one drawn pixel on the page, in CSS pixels. */
-export let dot = 3;
+export let dot = 1.5;
 
-/** Pick a size that is a whole number of the screen's own pixels, so the drawings stay crisp. */
+/**
+ * Pick a size that is a whole or a half number of the screen's own pixels. At a
+ * half the browser may smooth the drawings, which are stored three times as
+ * large, so every dot comes out equally wide.
+ */
 export function fitDots() {
   const before = dot;
   const own = devicePixelRatio || 1;
-  dot = Math.max(1, Math.round(clamp(Math.min(innerWidth / 440, innerHeight / 260), 1.65, 6) * own)) / own;
+  const halves = Math.max(2, Math.round(clamp(Math.min(innerWidth / 440, innerHeight / 260), 1.65, 6) * own));
+  dot = halves / 2 / own;
   document.documentElement.style.setProperty('--dot', `${dot}px`);
+  document.documentElement.classList.toggle('half-dots', halves % 2 === 1);
   return dot !== before;
 }
 fitDots();

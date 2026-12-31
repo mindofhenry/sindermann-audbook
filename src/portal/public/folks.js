@@ -88,7 +88,7 @@ async function fall(folk, { vx = 0, vy = 0, onto = null, delay = 0 } = {}) {
       last = now;
       delay -= time * 1000;
       if (delay > 0) return requestAnimationFrame(frame);
-      vy += 900 * dot * time;
+      vy += 1800 * dot * time;
       const x = folk.x + vx * time;
       if (x !== inside(folk, x)) vx *= -0.45;
       const floor = below();
@@ -175,7 +175,8 @@ function gather({ above = 26, stagger = 0 } = {}) {
     if (wide([...left, ...right, folk]) * 0.85 > spare) folk.node.hidden = true;
     else (wide(left) <= wide(right) ? left : right).push(folk);
   }
-  const share = left.length ? spare * (wide(left) / wide([...left, ...right])) : 0;
+  // With company on one side only, the fight stands in the middle, not against the other edge.
+  const share = right.length ? spare * (wide(left) / wide([...left, ...right])) : left.length ? Math.max(spare / 2, wide(left) * 0.85) : 0;
   lineUp(left, from, share, 'right');
   lineUp(right, to - spare + share, spare - share);
   const gap = left.length + right.length ? 0 : spare / (rings.length + 1);
