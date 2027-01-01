@@ -1,5 +1,5 @@
 // A small door for the Help page's server: "tell this friend how it went".
-// The caller picks one of three results and never writes the text, so a stolen
+// The caller picks one of four results and never writes the text, so a stolen
 // key can't make the bot say anything else. Keep the port off the internet.
 import http from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -19,11 +19,12 @@ export function plainName(name) {
   return [...words].slice(0, 40).join('').trim() || 'your game server';
 }
 
-/** The three things the bot can say, by the name of the result. */
+/** The four things the bot can say, by the name of the result. */
 export function sentences({ owner, link }) {
   const end = `\n<${link}>`;
   return {
     fixed: (name) => `Help is done: **${name}** is running again.${end}`,
+    answered: (name) => `Help has answered your question about **${name}**. Nothing needed fixing. Open Help to read it.${end}`,
     [`passed-to-${owner.toLowerCase()}`]: (name) => `Help couldn't fix **${name}** this time. ${owner} has been told and will take a look.${end}`,
     'needs-answer': (name) => `Help has a question about **${name}** before it can go on. Open Help to answer it.${end}`,
   };

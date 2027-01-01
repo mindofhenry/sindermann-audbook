@@ -18,8 +18,8 @@ function setup({ send, mayGet = async () => true } = {}) {
 
 test('each result has its own fixed sentence', async () => {
   const { ask, sent } = setup();
-  for (const result of ['fixed', 'passed-to-sam', 'needs-answer']) assert.equal(await ask({ result }), 'sent');
-  assert.equal(new Set(sent.map(([, text]) => text)).size, 3);
+  for (const result of ['fixed', 'answered', 'passed-to-sam', 'needs-answer']) assert.equal(await ask({ result }), 'sent');
+  assert.equal(new Set(sent.map(([, text]) => text)).size, 4);
   for (const [user, text] of sent) {
     assert.equal(user, ANN);
     assert.match(text, /\*\*Castle\*\*/);
