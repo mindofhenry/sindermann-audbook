@@ -41,7 +41,7 @@ class HttpError extends Error {
 /**
  * @param {{ catalog: object, library: object, listenUrl?: string|null,
  *           home?: { title: string|null, tagline: string|null, links: { name: string, url: string|null, detail: string }[] },
- *           help?: { url: string, login: string|null } | null,
+ *           help?: { url: string, login: string|null, text?: string|null } | null,
  *           addBook: (type: string, plan: object, onProgress: Function) => Promise<{status: string}>,
  *           prowlarr?: { search: (query: string) => Promise<object[]> } | null,
  *           seerr?: { search: Function, request: Function } | null,
@@ -227,6 +227,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
       listenUrl,
       home,
       help: help?.url ?? null,
+      helpText: help?.text ?? null,
       visitors: await visitors?.list() ?? [],
       prowlarr: Boolean(prowlarr),
       upload: mayUpload(req) ? { maxBytes: uploads.maxBytes } : null,

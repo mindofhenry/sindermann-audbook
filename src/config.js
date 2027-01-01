@@ -82,7 +82,7 @@ function loadHelp(env) {
   if (rest.length || [url, login].some((address) => address && !(/^https:\/\//i.test(address) && URL.canParse(address)))) {
     throw new Error('HOME_HELP must look like "https://address" or "https://address | https://sign-in address".');
   }
-  return { url: new URL(url).href, login: login ? new URL(login).origin : null };
+  return { url: new URL(url).href, login: login ? new URL(login).origin : null, text: env.HOME_HELP_TEXT?.trim() || null };
 }
 
 // Optional: DMs about the Help chat, asked for by its server with a key.

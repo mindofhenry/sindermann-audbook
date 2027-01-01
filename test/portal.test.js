@@ -66,11 +66,12 @@ test('only the Help page and its sign-in may be framed, and only when Help is se
   assert.equal((await (await fetch(`${plain.base}/api/library`)).json()).help, null);
   plain.close();
 
-  const { base, close } = await setup({ help: { url: 'https://games.example/help', login: 'https://team.example' } });
+  const { base, close } = await setup({ help: { url: 'https://games.example/help', login: 'https://team.example', text: 'Ask here.' } });
   const policy = (await fetch(`${base}/`)).headers.get('content-security-policy');
   assert.match(policy, /; frame-src https:\/\/games\.example https:\/\/team\.example$/);
   assert.match(policy, /frame-ancestors 'none'/);
   assert.equal((await (await fetch(`${base}/api/library`)).json()).help, 'https://games.example/help');
+  assert.equal((await (await fetch(`${base}/api/library`)).json()).helpText, 'Ask here.');
   close();
 });
 

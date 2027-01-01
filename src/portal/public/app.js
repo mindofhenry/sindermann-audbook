@@ -100,7 +100,7 @@ function renderResults() {
 
 // With links set up, this page is the way in to every service, not only the shelf.
 const LINK_ICONS = { watch: /^watch/i, request: /^request/i, listen: /^listen/i, games: /^games?\b/i };
-function renderHome({ title, tagline, links }) {
+function renderHome({ title, tagline, links }, help) {
   if (title) {
     $('page-title').textContent = title;
     document.title = title;
@@ -119,6 +119,10 @@ function renderHome({ title, tagline, links }) {
     tile.append(el('span', { className: 'detail', textContent: program.url ? program.detail : 'Coming soon' }));
     return el('li', {}, tile);
   }));
+  if (!help) return;
+  const tile = launcher({ name: 'Help', icon: 'help', window: 'help' }, 'tile');
+  tile.append(el('span', { className: 'detail', textContent: help }));
+  $('services').querySelector('ul').append(el('li', { className: 'wide' }, tile));
 }
 const tileFor = (name) => [...document.querySelectorAll('.tile')].find((tile) => tile.dataset.name === name);
 
@@ -158,7 +162,7 @@ function renderListen(listenUrl) {
 
 async function renderShelf() {
   try {
-    const { books, listenUrl, home, help, types, prowlarr, upload, visitors } = await api('/api/library');
+    const { books, listenUrl, home, help, helpText, types, prowlarr, upload, visitors } = await api('/api/library');
     offerHelp(help);
     offer('prowlarr', prowlarr);
     offer('upload', Boolean(upload));
@@ -172,7 +176,7 @@ async function renderShelf() {
       rename('add', 'Add or request');
       $('lede').textContent = 'Audiobooks, movies and TV in one place.';
     }
-    renderHome(home);
+    renderHome(home, help && (helpText ?? 'Something not working? Say what is wrong here.'));
     renderListen(listenUrl);
     invite(visitors);
     if (books.length) shelfList.replaceChildren(...books.map(bookRow));

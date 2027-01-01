@@ -155,6 +155,11 @@ h1 { font: 400 clamp(2.6rem, 15.4cqi, 6.1rem)/0.78 var(--pixel); text-wrap: bala
 .tiles li:nth-child(4n + 2) .tile { --lit: #ffc6df; --shade: #dc5e97; background: var(--pink); }
 .tiles li:nth-child(4n + 3) .tile { --lit: #b4f3d5; --shade: #3dab7c; background: var(--mint); }
 .tiles li:nth-child(4n) .tile { --lit: #cdc4ff; --shade: #7462dd; background: var(--violet); }
+/* Help, below the services: one tile as wide as all of them */
+.tiles .wide { grid-column: 1 / -1; }
+.tiles .wide .tile { --lit: #c3d6ff; --shade: #4a75dc; display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 14px; padding: 9px 15px; background: var(--sky); }
+.tiles .wide img { width: 42px; margin: 0; }
+.tiles .wide .detail { grid-column: auto; margin: 0; }
 #shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .shortcut { --lit: #fff; --shade: var(--chrome-shade); display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--chrome); font: 700 1.02rem/1.1 var(--plain); text-align: left; white-space: normal; }
 .shortcut img { width: 34px; flex: none; }
