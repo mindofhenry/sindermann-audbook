@@ -106,7 +106,10 @@ function renderHome({ title, tagline, links }, help) {
     document.title = title;
   }
   $('strip').textContent = $('page-title').textContent;
-  if (tagline || links.length) $('lede').textContent = tagline ?? 'Pick where you want to go.';
+  if (tagline || links.length) {
+    $('lede').textContent = tagline ?? '';
+    $('lede').hidden = !tagline;
+  }
   const programs = links.map(({ name, url, detail }) => {
     const [icon = 'link'] = Object.entries(LINK_ICONS).find(([, known]) => known.test(name)) ?? [];
     return { name, url, detail, icon };
