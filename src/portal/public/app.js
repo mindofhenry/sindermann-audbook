@@ -4,6 +4,7 @@ import { $, el } from './dom.js';
 import { addLinks, boot, launcher, offer, open, rename } from './desktop.js';
 import { welcomeBack } from './transitions.js';
 import { invite } from './folks.js';
+import { offerHelp } from './help.js';
 
 const goHome = welcomeBack();
 const form = $('search');
@@ -157,7 +158,8 @@ function renderListen(listenUrl) {
 
 async function renderShelf() {
   try {
-    const { books, listenUrl, home, types, prowlarr, upload, visitors } = await api('/api/library');
+    const { books, listenUrl, home, help, types, prowlarr, upload, visitors } = await api('/api/library');
+    offerHelp(help);
     offer('prowlarr', prowlarr);
     offer('upload', Boolean(upload));
     uploadLimit = upload ? upload.maxBytes : 0;

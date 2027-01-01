@@ -11,6 +11,8 @@ services:
       # Homepage on localhost only. Put a tunnel with a login in front of it;
       # never publish this port to the internet directly.
       - "127.0.0.1:${PORTAL_HOST_PORT:-8090}:8080"
+      # DM requests from the Help chat's server (HELP_DM_KEY). Not for the internet.
+      - "127.0.0.1:${HELP_DM_HOST_PORT:-8091}:8081"
     volumes:
       - ${BOOKS_PATH:-./books}:/books      # audiobooks (the homepage adds to it)
       - ./ebooks:/ebooks                   # ebooks added from the homepage

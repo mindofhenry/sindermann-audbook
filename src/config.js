@@ -54,6 +54,8 @@ export function loadConfig(env = process.env) {
     // Optional public address of the friends homepage, shown by /help.
     shelfUrl,
     home: loadHome(env),
+    help: loadHelp(env),
+    helpDm: loadHelpDm(env),
     upload: loadUpload(env),
   };
 }
@@ -70,6 +72,31 @@ function loadHome(env) {
     return { name, url: url || null, detail };
   });
   return { title: env.HOME_TITLE?.trim() || null, tagline: env.HOME_TAGLINE?.trim() || null, links };
+}
+
+// Optional Help window on the home page, which shows a page from another address.
+// A second address is the sign-in the page may pass through on its way.
+function loadHelp(env) {
+  const [url, login, ...rest] = (env.HOME_HELP ?? '').split('|').map((part) => part.trim()).filter(Boolean);
+  if (!url) return null;
+  if (rest.length || [url, login].some((address) => address && !(/^https:\/\//i.test(address) && URL.canParse(address)))) {
+    throw new Error('HOME_HELP must look like "https://address" or "https://address | https://sign-in address".');
+  }
+  return { url: new URL(url).href, login: login ? new URL(login).origin : null };
+}
+
+// Optional: DMs about the Help chat, asked for by its server with a key.
+function loadHelpDm(env) {
+  const key = env.HELP_DM_KEY?.trim();
+  if (!key) return null;
+  if (key.length < 32) throw new Error('HELP_DM_KEY must be at least 32 characters. Make one with: openssl rand -hex 32');
+  const [, guild, role] = /^(\d{17,20})\/(\d{17,20})$/.exec(env.HELP_DM_ROLE?.trim() ?? '') ?? [];
+  if (!role) throw new Error('HELP_DM_ROLE must look like "server ID/role ID". Only people with that role get DMs.');
+  const owner = env.HELP_DM_OWNER?.trim() ?? '';
+  if (!/^[a-z]+$/i.test(owner)) throw new Error('HELP_DM_OWNER must be the first name of the person Help passes problems on to.');
+  const link = env.HELP_DM_LINK?.trim() ?? '';
+  if (!/^https:\/\/[^\s<>]+$/i.test(link)) throw new Error('HELP_DM_LINK must start with https://.');
+  return { key, guild, role, owner, link, port: 8081 };
 }
 
 // Optional upload button on the homepage. Off until somebody is named.

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { createUploads } from '../src/portal/upload.js';
 import { bookA } from './helpers/fakes.js';
 
-async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visitors } = {}) {
+async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visitors, help } = {}) {
   const added = [];
   const gates = [];
   const catalog = {
@@ -33,6 +33,7 @@ async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visito
     uploads,
     uploaders,
     visitors,
+    help,
     addBook: addBook ?? (async (type, plan) => {
       added.push([type, plan.title]);
       await new Promise((resolve) => gates.push(resolve)); // held until the test releases it
@@ -55,6 +56,21 @@ test('the homepage is served as HTML with a strict content policy', async () => 
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
   assert.match(await res.text(), /<input[^>]+type="search"/);
+  close();
+});
+
+test('only the Help page and its sign-in may be framed, and only when Help is set up', async () => {
+  const plain = await setup();
+  const res = await fetch(`${plain.base}/`);
+  assert.doesNotMatch(res.headers.get('content-security-policy'), /frame-src/);
+  assert.equal((await (await fetch(`${plain.base}/api/library`)).json()).help, null);
+  plain.close();
+
+  const { base, close } = await setup({ help: { url: 'https://games.example/help', login: 'https://team.example' } });
+  const policy = (await fetch(`${base}/`)).headers.get('content-security-policy');
+  assert.match(policy, /; frame-src https:\/\/games\.example https:\/\/team\.example$/);
+  assert.match(policy, /frame-ancestors 'none'/);
+  assert.equal((await (await fetch(`${base}/api/library`)).json()).help, 'https://games.example/help');
   close();
 });
 

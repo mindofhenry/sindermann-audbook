@@ -440,6 +440,7 @@ function layout() {
     add: { x: x + 70, y: y + 46, w: 600 },
     upload: { x: x + 100, y: y + 70, w: 580 },
     prowlarr: { x: x + 130, y: y + 94, w: 620 },
+    help: { x: x + 160, y: y + 30, w: 480, h: clamp(down - y - 70, LEAST.h, 620) },
     soon: { w: 420 },
     shutdown: { w: 470 },
   };
@@ -513,6 +514,22 @@ export function ledges() {
 export function covered(x, y, z) {
   return shown().some(({ node }) => Number(node.style.zIndex) > z
     && x >= node.offsetLeft && x <= node.offsetLeft + node.offsetWidth && y >= node.offsetTop && y <= node.offsetTop + node.offsetHeight);
+}
+
+/** Is this window open, in front of you or down on the taskbar? */
+export const isOpen = (id) => windows.get(id).state.open;
+
+/** Bring an open window to the front and leave the cursor where it is. */
+export function toFront(id) {
+  if (front !== id && !windows.get(id).node.hidden) raise(id);
+}
+
+/** Show on the taskbar how something in a window is going, or nothing with null. */
+export function badge(id, state, words) {
+  const { task, title } = windows.get(id);
+  if (state) task.dataset.state = state;
+  else delete task.dataset.state;
+  task.querySelector('span').textContent = state ? `${title}: ${words}` : title;
 }
 
 /** Call `tell` whenever a window opens, closes, moves or changes places with another. */

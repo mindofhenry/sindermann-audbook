@@ -41,6 +41,7 @@ class HttpError extends Error {
 /**
  * @param {{ catalog: object, library: object, listenUrl?: string|null,
  *           home?: { title: string|null, tagline: string|null, links: { name: string, url: string|null, detail: string }[] },
+ *           help?: { url: string, login: string|null } | null,
  *           addBook: (type: string, plan: object, onProgress: Function) => Promise<{status: string}>,
  *           prowlarr?: { search: (query: string) => Promise<object[]> } | null,
  *           seerr?: { search: Function, request: Function } | null,
@@ -48,7 +49,10 @@ class HttpError extends Error {
  *           visitors?: { list: Function, picture: Function } | null,
  *           now?: () => number, log?: Function }} deps
  */
-export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, tagline: null, links: [] }, prowlarr = null, seerr = null, uploads = null, uploaders = [], visitors = null, now = Date.now, log = () => {} }) {
+export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, tagline: null, links: [] }, help = null, prowlarr = null, seerr = null, uploads = null, uploaders = [], visitors = null, now = Date.now, log = () => {} }) {
+  // The page may show one thing from elsewhere: the Help window, and the sign-in in front of it.
+  const security = help ? { ...SECURITY,
+    'content-security-policy': `${SECURITY['content-security-policy']}; frame-src ${[new URL(help.url).origin, help.login].filter(Boolean).join(' ')}` } : SECURITY;
   const jobs = new Map(); // key -> job, insertion order = age
   let chain = Promise.resolve(); // downloads run one at a time
   let prowlarrSearches = 0;
@@ -222,6 +226,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
     'GET /api/library': async (req) => ({
       listenUrl,
       home,
+      help: help?.url ?? null,
       visitors: await visitors?.list() ?? [],
       prowlarr: Boolean(prowlarr),
       upload: mayUpload(req) ? { maxBytes: uploads.maxBytes } : null,
@@ -235,7 +240,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://local');
     const send = (status, type, body, headers = { 'cache-control': 'no-store' }) => {
-      res.writeHead(status, { ...SECURITY, 'content-type': type, ...headers });
+      res.writeHead(status, { ...security, 'content-type': type, ...headers });
       res.end(body);
     };
 

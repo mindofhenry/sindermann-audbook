@@ -97,6 +97,17 @@
         <p class="status-bar">Asks Prowlarr. Search only: nothing here can be added to the shelf.</p>
       </section>
 
+      <section class="window" data-window="help" data-icon="help" data-invited aria-labelledby="title-help" hidden>
+        <header class="bar"><img src="/icon-help.svg" alt=""><h2 id="title-help">Help</h2></header>
+        <div class="pane" id="help">
+          <p id="help-wait" role="status">Connecting…</p>
+          <div id="help-door" hidden>
+            <p>Help needs you to sign in once more. It opens in a new tab. Come back here when you're in, or stay there.</p>
+            <a id="help-link" class="button" target="_blank" rel="noopener">Sign in to Help</a>
+          </div>
+        </div>
+      </section>
+
       <section class="window" data-window="soon" data-icon="soon" data-dialog role="dialog" aria-labelledby="title-soon" hidden>
         <header class="bar"><img src="/icon-soon.svg" alt=""><h2 id="title-soon">Coming soon</h2></header>
         <div class="pane">

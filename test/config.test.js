@@ -165,3 +165,14 @@ test('home page tiles only link to web addresses or paths on this site', () => {
     assert.throws(() => loadConfig({ DISCORD_TOKEN: 'abc', HOME_LINKS: `Watch | ${url}` }), /HOME_LINKS/);
   }
 });
+
+test('the Help window takes an https address and an optional sign-in address', () => {
+  const help = (HOME_HELP) => loadConfig({ DISCORD_TOKEN: 'abc', HOME_HELP }).help;
+  assert.equal(help(undefined), null);
+  assert.equal(help('  '), null);
+  assert.deepEqual(help('https://games.example/help'), { url: 'https://games.example/help', login: null });
+  assert.deepEqual(help('https://games.example/help | https://team.example/x'), { url: 'https://games.example/help', login: 'https://team.example' });
+  for (const wrong of ['http://games.example/help', '/help', 'https://', 'https://a.example | team', 'https://a.example | https://b.example | https://c.example']) {
+    assert.throws(() => help(wrong), /HOME_HELP/);
+  }
+});

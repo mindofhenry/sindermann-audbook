@@ -4,6 +4,7 @@ import { generateDependencyReport } from '@discordjs/voice';
 import { createCommands, definitions } from './commands.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db.js';
+import { createHelpDm, createHelpDmServer } from './help-dm.js';
 import { scanLibrary } from './library.js';
 import { createCatalog } from './portal/catalog.js';
 import { createPortal } from './portal/server.js';
@@ -132,6 +133,7 @@ if (config.portalPort) {
     library,
     listenUrl: config.listenUrl,
     home: config.home,
+    help: config.help,
     visitors: createVisitors(config.visitorsDir),
     prowlarr: config.prowlarr ? createProwlarr(config.prowlarr) : null,
     seerr: config.jellyseerr ? createSeerr(config.jellyseerr) : null,
@@ -144,12 +146,36 @@ if (config.portalPort) {
   if (config.upload) console.log(`[portal] uploads on for ${config.upload.emails.includes('*') ? 'everybody' : `${config.upload.emails.length} ${config.upload.emails.length === 1 ? 'person' : 'people'}`}, up to ${(config.upload.maxBytes / 1024 ** 3).toFixed(1)} GB a book`);
 }
 
+// The Help chat's server may ask for a DM to somebody with the right role.
+let helpDm = null;
+if (config.helpDm) {
+  const { key, guild, role, owner, link, port } = config.helpDm;
+  const tell = createHelpDm({
+    owner,
+    link,
+    log: console.log,
+    mayGet: async (user) => {
+      try {
+        const member = await (await client.guilds.fetch(guild)).members.fetch({ user, force: true });
+        return member.roles.cache.has(role);
+      } catch (err) {
+        if (err?.code === 10007 || err?.code === 10013) return false; // not in the server, or nobody at all
+        throw err;
+      }
+    },
+    send: (user, content) => client.users.send(user, { content, allowedMentions: { parse: [] } }),
+  });
+  helpDm = createHelpDmServer({ key, tell, log: console.error });
+  helpDm.listen(port, () => console.log(`[help] taking DM requests on port ${port}`));
+}
+
 const saver = setInterval(() => sessions.saveAll(), SAVE_EVERY_MS);
 
 function shutdown(signal) {
   console.log(`[bot] ${signal} received, saving positions`);
   clearInterval(saver);
   portal?.server.close();
+  helpDm?.close();
   sessions.leaveAll(); // each leave saves the current position
   db.close();
   client.destroy().finally(() => process.exit(0));
