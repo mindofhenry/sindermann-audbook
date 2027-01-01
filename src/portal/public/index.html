@@ -28,6 +28,7 @@
           <nav id="services" aria-label="Services" hidden><ul class="tiles"></ul></nav>
           <div id="shortcuts"></div>
         </div>
+        <p id="notice-line" class="status-bar" hidden></p>
       </section>
 
       <section class="window" data-window="shelf" data-icon="shelf" aria-labelledby="title-shelf" hidden>
@@ -106,6 +107,11 @@
             <a id="help-link" class="button" target="_blank" rel="noopener">Sign in to Help</a>
           </div>
         </div>
+      </section>
+
+      <section class="window" data-window="data" data-icon="data" data-invited data-tucked aria-labelledby="title-data" hidden>
+        <header class="bar"><img src="/icon-data.svg" alt=""><h2 id="title-data">Your data</h2></header>
+        <div class="pane" id="notice" tabindex="0"></div>
       </section>
 
       <section class="window" data-window="soon" data-icon="soon" data-dialog role="dialog" aria-labelledby="title-soon" hidden>

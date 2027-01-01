@@ -46,10 +46,10 @@ class HttpError extends Error {
  *           prowlarr?: { search: (query: string) => Promise<object[]> } | null,
  *           seerr?: { search: Function, request: Function } | null,
  *           uploads?: object | null, uploaders?: string[],
- *           visitors?: { list: Function, picture: Function } | null,
+ *           visitors?: { list: Function, picture: Function } | null, notice?: { parts: Function } | null,
  *           now?: () => number, log?: Function }} deps
  */
-export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, tagline: null, links: [] }, help = null, prowlarr = null, seerr = null, uploads = null, uploaders = [], visitors = null, now = Date.now, log = () => {} }) {
+export function createPortal({ catalog, library, addBook, listenUrl = null, home = { title: null, tagline: null, links: [] }, help = null, prowlarr = null, seerr = null, uploads = null, uploaders = [], visitors = null, notice = null, now = Date.now, log = () => {} }) {
   // The page may show one thing from elsewhere: the Help window, and the sign-in in front of it.
   const security = help ? { ...SECURITY,
     'content-security-policy': `${SECURITY['content-security-policy']}; frame-src ${[new URL(help.url).origin, help.login].filter(Boolean).join(' ')}` } : SECURITY;
@@ -229,6 +229,7 @@ export function createPortal({ catalog, library, addBook, listenUrl = null, home
       help: help?.url ?? null,
       helpText: help?.text ?? null,
       visitors: await visitors?.list() ?? [],
+      notice: await notice?.parts() ?? null,
       prowlarr: Boolean(prowlarr),
       upload: mayUpload(req) ? { maxBytes: uploads.maxBytes } : null,
       types: [...catalog.types, ...(seerr ? MEDIA_TYPES : [])],

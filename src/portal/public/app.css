@@ -216,6 +216,16 @@ progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(-
 .note { margin-bottom: 1rem; }
 
 /* ---- Lists of books */
+/* ---- Your data */
+#notice { line-height: 1.45; }
+#notice h3 { margin: 1.15rem 0 0.3rem; font: 400 1.9rem/0.9 var(--pixel); }
+#notice p + p { margin-top: 0.6rem; }
+#notice li { margin-top: 0.45rem; padding-left: 1.1rem; position: relative; }
+#notice li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; background: #000; }
+button.inline { padding: 0; background: none; border: 0; box-shadow: none; font: inherit; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; cursor: pointer; }
+button.inline:hover { background: var(--yellow); }
+button.inline:active { transform: none; box-shadow: none; }
+
 .cards li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; align-items: center; padding: 0.85rem 0; border-top: var(--line); }
 .cards li:first-child { border-top: 0; }
 #shelf li:first-child { padding-top: 0; }

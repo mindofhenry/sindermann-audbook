@@ -148,11 +148,12 @@ function resize(event, w, edge) {
 }
 
 for (const node of document.querySelectorAll('.window')) {
-  const { window: id, icon, dialog, invited } = node.dataset;
+  const { window: id, icon, dialog, invited, tucked } = node.dataset;
   const w = {
     id, node, icon,
     title: node.querySelector('h2').textContent,
     dialog: dialog !== undefined,
+    tucked: tucked !== undefined, // in the Start menu, but without an icon on the desktop
     offered: invited === undefined, // the others wait until the server says this person may use them
     opener: null,
     state: { open: false, min: false, max: false, x: 0, y: 0, w: 420, h: 0 },
@@ -227,10 +228,10 @@ export function launcher(program, className) {
 
 const programsHere = () => [...windows.values()]
   .filter((w) => w.offered && !w.dialog)
-  .map((w) => ({ name: w.title, icon: w.icon, window: w.id }));
+  .map((w) => ({ name: w.title, icon: w.icon, window: w.id, tucked: w.tucked }));
 
 function renderPrograms() {
-  $('icons').replaceChildren(...[...links, ...programsHere()].map((program) => {
+  $('icons').replaceChildren(...[...links, ...programsHere().filter((program) => !program.tucked)].map((program) => {
     const icon = launcher(program, 'icon');
     const item = el('li', {}, icon);
     item.dataset.name = program.name;
@@ -441,6 +442,7 @@ function layout() {
     upload: { x: x + 100, y: y + 70, w: 580 },
     prowlarr: { x: x + 130, y: y + 94, w: 620 },
     help: { x: x + 160, y: y + 30, w: 480, h: clamp(down - y - 70, LEAST.h, 620) },
+    data: { x: x + 50, y: y + 20, w: 600, h: clamp(down - y - 60, LEAST.h, 640) },
     soon: { w: 420 },
     shutdown: { w: 470 },
   };

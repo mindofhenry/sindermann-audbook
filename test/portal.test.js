@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPortal } from '../src/portal/server.js';
 import { SPRITES } from '../src/portal/public/sprites.js';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createNotice } from '../src/portal/notice.js';
 import { createUploads } from '../src/portal/upload.js';
 import { bookA } from './helpers/fakes.js';
 
-async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visitors, help } = {}) {
+async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visitors, help, notice } = {}) {
   const added = [];
   const gates = [];
   const catalog = {
@@ -34,6 +35,7 @@ async function setup({ addBook, prowlarr, seerr, now, uploads, uploaders, visito
     uploaders,
     visitors,
     help,
+    notice,
     addBook: addBook ?? (async (type, plan) => {
       added.push([type, plan.title]);
       await new Promise((resolve) => gates.push(resolve)); // held until the test releases it
@@ -587,4 +589,18 @@ test('the homepage has an upload form, hidden until the page knows who is asking
   assert.match(html, /<section id="upload"[^>]*hidden/);
   assert.match(html, /<input[^>]+type="file"[^>]+multiple/);
   close();
+});
+
+test('what is kept about people comes from a file, and only when there is one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'notice-'));
+  const file = join(dir, 'your-data.txt');
+  const { base, close } = await setup({ notice: createNotice(file) });
+  const notice = async () => (await (await fetch(`${base}/api/library`)).json()).notice;
+  assert.equal(await notice(), null);
+  await writeFile(file, 'Short.\r\n\r\n# Who\n- Watch: your name\n<b>#1</b>\n');
+  assert.deepEqual(await notice(), [
+    { kind: 'text', words: 'Short.' }, { kind: 'heading', words: 'Who' },
+    { kind: 'item', words: 'Watch: your name' }, { kind: 'text', words: '<b>#1</b>' }]);
+  close();
+  await rm(dir, { recursive: true });
 });

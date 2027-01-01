@@ -12,6 +12,7 @@ import { createProwlarr } from './portal/prowlarr.js';
 import { createSeerr } from './portal/seerr.js';
 import { addToShelf } from './portal/shelf.js';
 import { createUploads } from './portal/upload.js';
+import { createNotice } from './portal/notice.js';
 import { createVisitors } from './portal/visitors.js';
 import { createPresenceWatcher } from './presence.js';
 import { registerCommands } from './register.js';
@@ -135,6 +136,7 @@ if (config.portalPort) {
     home: config.home,
     help: config.help,
     visitors: createVisitors(config.visitorsDir),
+    notice: createNotice(config.noticeFile),
     prowlarr: config.prowlarr ? createProwlarr(config.prowlarr) : null,
     seerr: config.jellyseerr ? createSeerr(config.jellyseerr) : null,
     log: console.log,

@@ -43,6 +43,7 @@ export function loadConfig(env = process.env) {
     dbFile: join(dataDir, 'audiobook.db'),
     // Pictures that stand around on the friends homepage.
     visitorsDir: join(dataDir, 'visitors'),
+    noticeFile: join(dataDir, 'your-data.txt'),
     emptyLeaveMs: minutes * 60_000,
     // Friends homepage (search and add public-domain books). Off without a port.
     portalPort,

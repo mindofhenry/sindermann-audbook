@@ -160,9 +160,30 @@ function renderListen(listenUrl) {
   $('listen').replaceChildren('Copy gives you the /play command for Discord.', ...(link ? [' Or ', link, '.'] : []));
 }
 
+// What is kept about people who use this site, in the owner's words.
+function renderNotice(parts) {
+  offer('data', Boolean(parts));
+  $('notice-line').hidden = !parts;
+  if (!parts) return;
+  const more = el('button', { type: 'button', className: 'inline', textContent: 'What is kept about you' });
+  more.addEventListener('click', () => open('data', more));
+  $('notice-line').replaceChildren(parts[0].words, ' ', more);
+  const nodes = [];
+  for (const { kind, words } of parts) {
+    if (kind !== 'item') nodes.push(el(kind === 'heading' ? 'h3' : 'p', { textContent: words }));
+    else {
+      if (nodes.at(-1)?.tagName !== 'UL') nodes.push(el('ul'));
+      // "Name: the rest" gets a bold name.
+      const [, name, rest] = /^([^:]{1,24}:)\s(.+)$/.exec(words) ?? [null, null, words];
+      nodes.at(-1).append(el('li', {}, name && el('b', { textContent: name }), name ? ` ${rest}` : rest));
+    }
+  }
+  $('notice').replaceChildren(...nodes);
+}
+
 async function renderShelf() {
   try {
-    const { books, listenUrl, home, help, helpText, types, prowlarr, upload, visitors } = await api('/api/library');
+    const { books, listenUrl, home, help, helpText, notice, types, prowlarr, upload, visitors } = await api('/api/library');
     offerHelp(help);
     offer('prowlarr', prowlarr);
     offer('upload', Boolean(upload));
@@ -177,6 +198,7 @@ async function renderShelf() {
       $('lede').textContent = 'Audiobooks, movies and TV in one place.';
     }
     renderHome(home, help && (helpText ?? 'Something not working? Say what is wrong here.'));
+    renderNotice(notice);
     renderListen(listenUrl);
     invite(visitors);
     if (books.length) shelfList.replaceChildren(...books.map(bookRow));
