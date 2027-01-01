@@ -165,9 +165,9 @@ function renderNotice(parts) {
   offer('data', Boolean(parts));
   $('notice-line').hidden = !parts;
   if (!parts) return;
-  const more = el('button', { type: 'button', className: 'inline', textContent: 'What is kept about you' });
+  const more = el('button', { type: 'button', className: 'inline', textContent: 'How your data is used' });
   more.addEventListener('click', () => open('data', more));
-  $('notice-line').replaceChildren(parts[0].words, ' ', more);
+  $('notice-line').replaceChildren(more);
   const nodes = [];
   for (const { kind, words } of parts) {
     if (kind !== 'item') nodes.push(el(kind === 'heading' ? 'h3' : 'p', { textContent: words }));

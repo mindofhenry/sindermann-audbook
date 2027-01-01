@@ -1,7 +1,6 @@
 // What friends are told about their data. The words are the owner's own, in
 // data/your-data.txt, because only the owner knows what else is running.
 // "# " starts a heading, "- " a line of a list, anything else is a paragraph.
-// The first line also stands at the foot of the Home window.
 import { readFile } from 'node:fs/promises';
 
 const LONGEST = 20_000;
